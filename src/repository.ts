@@ -1,17 +1,25 @@
+import { eq } from 'drizzle-orm'
+import { tasksTable } from './db/schema'
+import { db } from './drizzle'
 import { Task } from './types'
 
 const tasks: Task[] = []
 
 export const taskRepository = {
-  all: () => tasks,
-  byId: (id: number) => tasks.find((task) => task.id === id),
-  update: (id: number, updatedTask: Task) => {
-    const index = tasks.findIndex((task) => task.id === id)
-    if (index !== -1) {
-      tasks[index] = updatedTask
-    }
+  all: async () => await db.select().from(tasksTable),
+  byId: async (id: number) => {
+    const [task] = await db
+      .select()
+      .from(tasksTable)
+      .where(eq(tasksTable.id, id))
+      .limit(1)
+
+    return task
   },
-  create: (task: Task) => {
-    tasks.push({ ...task, id: tasks.length + 1 })
+  update: async (id: number, task: typeof tasksTable.$inferInsert) => {
+    await db.update(tasksTable).set(task).where(eq(tasksTable.id, id))
+  },
+  create: async (task: typeof tasksTable.$inferInsert) => {
+    await db.insert(tasksTable).values(task)
   },
 }
